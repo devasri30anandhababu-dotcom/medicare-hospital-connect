@@ -1,0 +1,79 @@
+{
+  "info": {
+    "name": "MediCare - Hospital Connect",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ready-to-import Postman collection for testing MediCare - Hospital Connect REST APIs."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "xsrfToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get CSRF Token",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/csrf" }
+        },
+        {
+          "name": "Login as Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-XSRF-TOKEN", "value": "{{xsrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin.medicenter@gmail.com\",\n  \"password\": \"admin@12345\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Get Current Session",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "Public Directory",
+      "item": [
+        { "name": "List Departments", "request": { "method": "GET", "url": "{{baseUrl}}/api/departments" } },
+        { "name": "Search Doctors", "request": { "method": "GET", "url": "{{baseUrl}}/api/doctors" } },
+        { "name": "Public Announcements", "request": { "method": "GET", "url": "{{baseUrl}}/api/announcements/public" } }
+      ]
+    },
+    {
+      "name": "Appointments",
+      "item": [
+        {
+          "name": "Book Appointment (Patient)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-XSRF-TOKEN", "value": "{{xsrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": 2,\n  \"appointmentDate\": \"2026-12-30\",\n  \"appointmentTime\": \"10:30\",\n  \"reason\": \"Routine cardiology follow-up checkup\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments"
+          }
+        },
+        { "name": "My Patient Appointments", "request": { "method": "GET", "url": "{{baseUrl}}/api/appointments/patient" } },
+        { "name": "My Doctor Queue", "request": { "method": "GET", "url": "{{baseUrl}}/api/appointments/doctor" } }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        { "name": "Admin Dashboard", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/dashboard" } },
+        { "name": "Pending Leave Requests", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/leave-requests?status=PENDING" } },
+        { "name": "Audit Logs", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/audit-logs" } }
+      ]
+    }
+  ]
+}
