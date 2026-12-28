@@ -69,6 +69,7 @@
       { section: 'Patient Menu' },
       { id: 'overview', label: 'Dashboard', active: true, icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>` },
       { id: 'doctors', label: 'Find Doctors', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>` },
+      { id: 'appointments', label: 'Appointments', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>` },
       { id: 'departments', label: 'Departments', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>` },
       { id: 'announcements', label: 'Announcements', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>` },
       { section: 'Account' },
@@ -99,6 +100,7 @@
       const titles = {
         overview: 'Patient Dashboard',
         doctors: 'Doctor Directory & Live Availability',
+        appointments: 'My Appointments',
         departments: 'Browse Departments',
         announcements: 'Hospital Announcements',
         profile: 'My Profile'
@@ -107,6 +109,7 @@
 
       if (activeSection === 'overview') return renderOverview(el);
       if (activeSection === 'doctors') return renderDoctorsSection(el);
+      if (activeSection === 'appointments') return renderAppointmentsSection(el);
       if (activeSection === 'departments') return renderDepartmentsSection(el);
       if (activeSection === 'announcements') return renderAnnouncementsSection(el);
       if (activeSection === 'profile') return renderProfileSection(el);
@@ -236,6 +239,68 @@
       document.getElementById('pt-avail').onchange = run;
       document.getElementById('pt-search').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
       run();
+    }
+
+    function renderAppointmentsSection(el) {
+      el.innerHTML = `<div class="loading-wrap"><div class="spinner"></div>Loading appointments...</div>`;
+      const today = new Date().toISOString().slice(0, 10);
+      const docOpts = dashboard.featuredDoctors
+        .map(d => `<option value="${d.id}">${MediCareAPI.escapeHtml(d.fullName)} – ${MediCareAPI.escapeHtml(d.departmentName)}</option>`).join('');
+      MediCareAPI.get('/api/appointments/patient').then(list => {
+        el.innerHTML = `
+          <div class="card" style="margin-bottom:20px;max-width:780px">
+            <div class="card-header"><div class="card-title">Book Consultation Appointment</div></div>
+            <form id="pt-book-form">
+              <div class="form-grid">
+                <div class="form-group full"><label class="form-label">Select Doctor *</label><select id="ap-doc" class="form-control" required>${docOpts}</select></div>
+                <div class="form-group"><label class="form-label">Date *</label><input id="ap-date" type="date" min="${today}" value="${today}" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">Time (IST) *</label><input id="ap-time" type="time" value="10:30" class="form-control" required /></div>
+                <div class="form-group full"><label class="form-label">Reason for Visit *</label><textarea id="ap-reason" class="form-control" placeholder="Describe symptoms or follow-up reason..." required></textarea></div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="margin-top:14px">Book Appointment</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">My Appointments (${list.length})</div></div>
+            ${list.length ? `
+              <div class="table-wrap"><table><thead><tr><th>Doctor</th><th>Date &amp; Time</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead><tbody>
+                ${list.map(a => `
+                  <tr>
+                    <td><strong>${MediCareAPI.escapeHtml(a.doctorName)}</strong><br/><small style="color:var(--text-muted)">${MediCareAPI.escapeHtml(a.departmentName)} · ${MediCareAPI.escapeHtml(a.consultationRoom || 'OPD')}</small></td>
+                    <td>${MediCareAPI.formatDate(a.appointmentDate)} · ${a.appointmentTime}</td>
+                    <td>${MediCareAPI.escapeHtml(a.reason)}</td>
+                    <td><span class="badge ${a.status === 'COMPLETED' ? 'badge-AVAILABLE' : a.status === 'CANCELLED' ? 'badge-REJECTED' : 'badge-PENDING'}">${a.status}</span></td>
+                    <td>${a.status === 'BOOKED' ? `<button class="btn btn-danger btn-sm" onclick="cancelAppt(${a.id})">Cancel</button>` : '—'}</td>
+                  </tr>
+                `).join('')}
+              </tbody></table></div>
+            ` : `<div class="empty-state"><h4>No appointments booked yet.</h4></div>`}
+          </div>
+        `;
+        document.getElementById('pt-book-form').onsubmit = async (e) => {
+          e.preventDefault();
+          try {
+            await MediCareAPI.post('/api/appointments', {
+              doctorId: Number(document.getElementById('ap-doc').value),
+              appointmentDate: document.getElementById('ap-date').value,
+              appointmentTime: document.getElementById('ap-time').value,
+              reason: document.getElementById('ap-reason').value.trim()
+            });
+            MediCareAPI.toast('Appointment booked successfully!', 'success');
+            renderAppointmentsSection(el);
+          } catch (err) { MediCareAPI.toast(err.message, 'error'); }
+        };
+      }).catch(err => { el.innerHTML = `<div class="alert alert-error">${MediCareAPI.escapeHtml(err.message)}</div>`; });
+    }
+
+    async function cancelAppt(id) {
+      const ok = await MediCareAPI.confirmDialog('Cancel Appointment', 'Are you sure you want to cancel this appointment?', 'Cancel Appointment', true);
+      if (!ok) return;
+      try {
+        await MediCareAPI.put(`/api/appointments/${id}/cancel`);
+        MediCareAPI.toast('Appointment cancelled.', 'success');
+        renderAppointmentsSection(document.getElementById('page-content'));
+      } catch (err) { MediCareAPI.toast(err.message, 'error'); }
     }
 
     function renderDepartmentsSection(el) {
