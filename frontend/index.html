@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediCare – Hospital Connect | Live Doctor Availability</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="public-nav">
+    <div class="public-nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </span>
+        <span>MediCare<span class="brand-sub">Hospital Connect</span></span>
+      </a>
+      <nav class="public-links">
+        <a href="#departments">Departments</a>
+        <a href="#doctors">Find Doctors</a>
+        <a href="#announcements">Notices</a>
+      </nav>
+      <div style="display:flex;gap:10px;align-items:center">
+        <a href="login.html" class="btn btn-outline">Sign In</a>
+        <a href="register.html" class="btn btn-primary">Patient Register</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <span class="hero-pill">
+          <span class="badge-dot" style="background:#10B981"></span>
+          Live Availability Updated in IST
+        </span>
+        <h1>Connected Care &amp; Real-Time Doctor Availability</h1>
+        <p>Check verified consultation schedules, live doctor availability, approved leave notices, and alternative specialists across every department at MediCare Hospital.</p>
+        <div class="hero-actions">
+          <a href="#doctors" class="btn btn-primary btn-lg">Check Doctor Availability</a>
+          <a href="register.html" class="btn btn-outline btn-lg" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.3)">Create Patient Account</a>
+        </div>
+      </div>
+      <div class="hero-stats-panel">
+        <div class="hero-stat">
+          <div class="hero-stat-num" id="stat-doctors">—</div>
+          <div class="hero-stat-lbl">Specialist Doctors</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num" id="stat-available">—</div>
+          <div class="hero-stat-lbl">Available Now</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num" id="stat-departments">—</div>
+          <div class="hero-stat-lbl">Departments</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num" id="stat-leave">—</div>
+          <div class="hero-stat-lbl">On Approved Leave</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="departments">
+    <div class="section-head">
+      <h2>Clinical Departments</h2>
+      <p>Browse our specialized departments to find available doctors and floor locations.</p>
+    </div>
+    <div id="departments-container" class="dept-grid">
+      <div class="loading-wrap" style="grid-column:1/-1"><div class="spinner"></div>Loading departments...</div>
+    </div>
+  </section>
+
+  <section class="section" id="doctors" style="padding-top:10px">
+    <div class="section-head">
+      <h2>Live Doctor Directory</h2>
+      <p>Search by name, specialization, or department. Availability reflects approved leaves and today's IST schedule.</p>
+    </div>
+    <div class="card">
+      <div class="filter-bar">
+        <input type="text" id="search-input" class="form-control search-input" placeholder="Search doctor name or specialization..." />
+        <select id="dept-filter" class="form-control" style="width:auto;min-width:190px">
+          <option value="">All Departments</option>
+        </select>
+        <select id="avail-filter" class="form-control" style="width:auto;min-width:170px">
+          <option value="">All Statuses</option>
+          <option value="AVAILABLE">Available Now</option>
+          <option value="ON_LEAVE">On Leave</option>
+          <option value="NOT_ON_DUTY">Not On Duty</option>
+          <option value="NOT_AVAILABLE">Not Available</option>
+        </select>
+        <button class="btn btn-primary" id="search-btn">Search</button>
+      </div>
+      <div id="doctors-container" class="doctor-grid">
+        <div class="loading-wrap" style="grid-column:1/-1"><div class="spinner"></div>Fetching live availability...</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="announcements" style="padding-top:10px">
+    <div class="section-head">
+      <h2>Hospital Announcements</h2>
+      <p>Latest public notices and department updates from hospital administration.</p>
+    </div>
+    <div class="card" id="announcements-container">
+      <div class="loading-wrap"><div class="spinner"></div>Loading announcements...</div>
+    </div>
+  </section>
+
+  <footer style="background:var(--navy-950);color:rgba(255,255,255,0.7);padding:28px 24px;text-align:center;font-size:0.85rem">
+    <strong style="color:#fff">MediCare – Hospital Connect</strong> &middot; Unified Hospital Staff Availability &amp; Patient Information System &middot; All times in IST (Asia/Kolkata)
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script>
+    let allDoctors = [];
+
+    async function initLanding() {
+      try {
+        const [departments, doctors, announcements] = await Promise.all([
+          MediCareAPI.get('/api/departments'),
+          MediCareAPI.get('/api/doctors'),
+          MediCareAPI.get('/api/announcements/public')
+        ]);
+
+        allDoctors = doctors;
+        document.getElementById('stat-doctors').textContent = doctors.length;
+        document.getElementById('stat-available').textContent = doctors.filter(d => d.availabilityStatus === 'AVAILABLE').length;
+        document.getElementById('stat-departments').textContent = departments.length;
+        document.getElementById('stat-leave').textContent = doctors.filter(d => d.availabilityStatus === 'ON_LEAVE').length;
+
+        const deptFilter = document.getElementById('dept-filter');
+        departments.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.id;
+          opt.textContent = d.name;
+          deptFilter.appendChild(opt);
+        });
+
+        renderDepartments(departments);
+        renderDoctors(doctors);
+        renderAnnouncements(announcements);
+      } catch (err) {
+        document.getElementById('doctors-container').innerHTML =
+          `<div class="alert alert-error" style="grid-column:1/-1">Unable to connect to the hospital server. Please ensure the backend is running on port 8080.</div>`;
+      }
+    }
+
+    function renderDepartments(departments) {
+      const el = document.getElementById('departments-container');
+      if (!departments.length) {
+        el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h4>No active departments</h4></div>`;
+        return;
+      }
+      el.innerHTML = departments.map(d => `
+        <div class="dept-card" data-dept-id="${d.id}">
+          <span class="dept-code">${MediCareAPI.escapeHtml(d.code)}</span>
+          <div class="dept-name">${MediCareAPI.escapeHtml(d.name)}</div>
+          <div class="dept-desc">${MediCareAPI.escapeHtml(d.description || '')}</div>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-secondary)">
+            <span>${MediCareAPI.escapeHtml(d.floorLocation || '')}</span>
+            <strong style="color:var(--teal-700)">${d.availableDoctorCount}/${d.doctorCount} avail.</strong>
+          </div>
+        </div>
+      `).join('');
+      el.querySelectorAll('.dept-card').forEach(card => {
+        card.onclick = () => {
+          document.getElementById('dept-filter').value = card.dataset.deptId;
+          filterDoctors();
+          document.getElementById('doctors').scrollIntoView({ behavior: 'smooth' });
+        };
+      });
+    }
+
+    function renderDoctors(doctors) {
+      const el = document.getElementById('doctors-container');
+      if (!doctors.length) {
+        el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h4>No matching doctors found</h4><p>Try adjusting your search or department filter.</p></div>`;
+        return;
+      }
+      el.innerHTML = doctors.map(d => `
+        <article class="doctor-card">
+          <div class="doctor-top">
+            <div class="avatar avatar-lg" style="width:46px;height:46px;font-size:0.95rem">${MediCareAPI.initials(d.fullName)}</div>
+            <div style="min-width:0;flex:1">
+              <div class="doctor-name">${MediCareAPI.escapeHtml(d.fullName)}</div>
+              <div class="doctor-spec">${MediCareAPI.escapeHtml(d.specialization || '')}</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            ${MediCareAPI.badgeHtml(d.availabilityStatus)}
+            <span class="badge badge-navy">${MediCareAPI.escapeHtml(d.departmentName)}</span>
+          </div>
+          <div class="doctor-meta">
+            <div><strong>Today's Timings:</strong> ${MediCareAPI.escapeHtml(d.todayTimings)}</div>
+            <div><strong>Location:</strong> ${MediCareAPI.escapeHtml(d.consultationRoom || 'OPD')} &middot; ${MediCareAPI.escapeHtml(d.departmentFloor || '')}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted)">Updated: ${MediCareAPI.formatIST(d.lastUpdated)}</div>
+          </div>
+          ${d.availabilityStatus === 'ON_LEAVE' ? `
+            <div class="alt-box">
+              <strong>On Leave:</strong> ${MediCareAPI.formatDate(d.leaveStartDate)} – ${MediCareAPI.formatDate(d.leaveEndDate)}
+              ${d.alternativeDoctors?.length ? `
+                <div style="margin-top:5px">Available alternative:</div>
+                ${d.alternativeDoctors.map(a => `<span class="alt-chip">${MediCareAPI.escapeHtml(a.fullName)} (${MediCareAPI.escapeHtml(a.consultationRoom || '')})</span>`).join(' ')}
+              ` : ''}
+            </div>
+          ` : ''}
+          <button class="btn btn-outline btn-sm" onclick="viewDoctorDetails(${d.id})">View Profile &amp; Weekly Schedule</button>
+        </article>
+      `).join('');
+    }
+
+    function renderAnnouncements(list) {
+      const el = document.getElementById('announcements-container');
+      if (!list.length) {
+        el.innerHTML = `<div class="empty-state"><h4>No public announcements right now.</h4></div>`;
+        return;
+      }
+      el.innerHTML = list.map(a => `
+        <div class="notice-item">
+          <div class="notice-top">
+            <span class="notice-title">${MediCareAPI.escapeHtml(a.title)}</span>
+            <span class="badge badge-teal">${MediCareAPI.escapeHtml(a.category)}</span>
+          </div>
+          <div class="notice-msg">${MediCareAPI.escapeHtml(a.message)}</div>
+          <div class="notice-meta">Posted ${MediCareAPI.formatIST(a.createdAt)}${a.departmentName ? ' · ' + MediCareAPI.escapeHtml(a.departmentName) : ''}</div>
+        </div>
+      `).join('');
+    }
+
+    async function filterDoctors() {
+      const q = document.getElementById('search-input').value.trim();
+      const departmentId = document.getElementById('dept-filter').value;
+      const availability = document.getElementById('avail-filter').value;
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (departmentId) params.set('departmentId', departmentId);
+      if (availability) params.set('availability', availability);
+      const doctors = await MediCareAPI.get('/api/doctors' + (params.toString() ? '?' + params : ''));
+      renderDoctors(doctors);
+    }
+
+    async function viewDoctorDetails(id) {
+      try {
+        const d = await MediCareAPI.get(`/api/doctors/${id}`);
+        const schedRows = d.schedules?.length
+          ? d.schedules.map(s => `<tr><td>${s.dayOfWeek}</td><td>${s.startTime} – ${s.endTime}</td><td>${MediCareAPI.escapeHtml(s.roomNumber || d.consultationRoom || '—')}</td></tr>`).join('')
+          : `<tr><td colspan="3" style="text-align:center;color:var(--text-muted)">No active schedule published.</td></tr>`;
+
+        MediCareAPI.openModal({
+          title: d.fullName,
+          large: true,
+          bodyHtml: `
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+              <div>
+                <div style="font-weight:700;color:var(--teal-700)">${MediCareAPI.escapeHtml(d.specialization)}</div>
+                <div style="font-size:0.86rem;color:var(--text-secondary)">${MediCareAPI.escapeHtml(d.departmentName)} · ${MediCareAPI.escapeHtml(d.qualification || '')} · ${d.experienceYears} yrs experience</div>
+              </div>
+              ${MediCareAPI.badgeHtml(d.availabilityStatus)}
+            </div>
+            <p style="margin-bottom:14px;color:var(--text-secondary)">${MediCareAPI.escapeHtml(d.bio || '')}</p>
+            <div class="alert ${d.availabilityStatus === 'AVAILABLE' ? 'alert-success' : d.availabilityStatus === 'ON_LEAVE' ? 'alert-warning' : 'alert-info'}" style="margin-bottom:16px">
+              <div><strong>Status Note:</strong> ${MediCareAPI.escapeHtml(d.availabilityNote)}<br><small>Last Updated: ${MediCareAPI.formatIST(d.lastUpdated)}</small></div>
+            </div>
+            <h4 style="margin-bottom:8px;color:var(--navy-900)">Weekly Consultation Schedule</h4>
+            <div class="table-wrap"><table><thead><tr><th>Day</th><th>Timings (IST)</th><th>Room</th></tr></thead><tbody>${schedRows}</tbody></table></div>
+          `,
+          footerHtml: `<a href="login.html" class="btn btn-primary">Sign in to Patient Portal</a><button class="btn btn-outline" onclick="MediCareAPI.closeModal()">Close</button>`
+        });
+      } catch (err) {
+        MediCareAPI.toast(err.message, 'error');
+      }
+    }
+
+    document.getElementById('search-btn').onclick = filterDoctors;
+    document.getElementById('dept-filter').onchange = filterDoctors;
+    document.getElementById('avail-filter').onchange = filterDoctors;
+    document.getElementById('search-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') filterDoctors();
+    });
+
+    initLanding();
+  </script>
+</body>
+</html>

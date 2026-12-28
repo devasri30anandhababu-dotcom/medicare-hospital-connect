@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patient Registration | MediCare – Hospital Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="auth-page">
+    <aside class="auth-brand-side">
+      <div>
+        <a href="index.html" class="brand brand-light">
+          <span class="brand-mark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
+          <span>MediCare<span class="brand-sub">Hospital Connect</span></span>
+        </a>
+        <div style="margin-top:64px">
+          <h2 style="font-size:2.05rem;line-height:1.2;margin-bottom:16px">Create your patient account</h2>
+          <p style="color:rgba(255,255,255,0.78);font-size:0.96rem;max-width:440px">
+            Get instant access to live doctor availability, department schedules, approved leave updates, and alternative specialist recommendations.
+          </p>
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);border-radius:12px;padding:16px;font-size:0.84rem;color:rgba(255,255,255,0.85)">
+        <strong>Staff Notice:</strong> Doctor and Nurse accounts cannot be created via public registration. Please contact Hospital Administration for staff onboarding.
+      </div>
+    </aside>
+
+    <main class="auth-form-side">
+      <div class="auth-card wide">
+        <h1>Patient Registration</h1>
+        <p class="lead">Register with your details to access the MediCare Patient Portal.</p>
+
+        <div id="reg-error" class="alert alert-error hidden" style="margin-bottom:16px"></div>
+        <div id="reg-success" class="alert alert-success hidden" style="margin-bottom:16px"></div>
+
+        <form id="register-form" novalidate>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label class="form-label" for="fullName">Full Name *</label>
+              <input id="fullName" type="text" class="form-control" placeholder="e.g., Kiran Patel" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="email">Email Address *</label>
+              <input id="email" type="email" class="form-control" placeholder="kiran@example.com" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="phone">Phone Number *</label>
+              <input id="phone" type="tel" class="form-control" placeholder="+91 98400 00000" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="gender">Gender *</label>
+              <select id="gender" class="form-control" required>
+                <option value="">Select gender</option>
+                <option value="MALE">Male</option>
+                <option value="FEMALE">Female</option>
+                <option value="OTHER">Other</option>
+                <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="dateOfBirth">Date of Birth *</label>
+              <input id="dateOfBirth" type="date" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="bloodGroup">Blood Group (Optional)</label>
+              <select id="bloodGroup" class="form-control">
+                <option value="">Not specified</option>
+                <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+                <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="emergencyContact">Emergency Contact (Optional)</label>
+              <input id="emergencyContact" type="tel" class="form-control" placeholder="+91 98400 99999" />
+            </div>
+            <div class="form-group full">
+              <label class="form-label" for="address">Residential Address *</label>
+              <textarea id="address" class="form-control" placeholder="Street, Area, City, PIN" style="min-height:70px" required></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="password">Password *</label>
+              <input id="password" type="password" class="form-control" placeholder="Min. 8 characters" required />
+              <span class="form-hint" id="pw-hint">Use at least 8 characters with letters and numbers.</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="confirmPassword">Confirm Password *</label>
+              <input id="confirmPassword" type="password" class="form-control" placeholder="Re-enter password" required />
+            </div>
+          </div>
+
+          <button type="submit" id="reg-btn" class="btn btn-primary btn-block btn-lg" style="margin-top:20px">Create Patient Account</button>
+        </form>
+
+        <div style="margin-top:18px;text-align:center;font-size:0.88rem;color:var(--text-secondary)">
+          Already have an account? <a href="login.html" style="font-weight:600">Sign in here</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('reg-error');
+      const okBox = document.getElementById('reg-success');
+      const btn = document.getElementById('reg-btn');
+      errBox.classList.add('hidden');
+      okBox.classList.add('hidden');
+
+      const payload = {
+        fullName: document.getElementById('fullName').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        gender: document.getElementById('gender').value,
+        dateOfBirth: document.getElementById('dateOfBirth').value,
+        bloodGroup: document.getElementById('bloodGroup').value || null,
+        emergencyContact: document.getElementById('emergencyContact').value.trim() || null,
+        address: document.getElementById('address').value.trim(),
+        password: document.getElementById('password').value,
+        confirmPassword: document.getElementById('confirmPassword').value
+      };
+
+      if (!payload.fullName || !payload.email || !payload.phone || !payload.gender || !payload.dateOfBirth || !payload.address) {
+        errBox.textContent = 'Please complete all required fields marked with *.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (payload.password.length < 8) {
+        errBox.textContent = 'Password must be at least 8 characters long.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (payload.password !== payload.confirmPassword) {
+        errBox.textContent = 'Password and Confirm Password do not match.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Creating account...';
+      try {
+        await MediCareAPI.post('/api/auth/register', payload);
+        okBox.textContent = 'Registration successful! Redirecting to the login page...';
+        okBox.classList.remove('hidden');
+        setTimeout(() => { window.location.href = 'login.html'; }, 1400);
+      } catch (err) {
+        errBox.textContent = err.message || 'Registration failed.';
+        errBox.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Create Patient Account';
+      }
+    });
+  </script>
+</body>
+</html>
