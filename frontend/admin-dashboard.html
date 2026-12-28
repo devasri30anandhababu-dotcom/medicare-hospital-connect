@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console | MediCare – Hospital Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="brand brand-light">
+          <span class="brand-mark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
+          <span>MediCare<span class="brand-sub">Admin Console</span></span>
+        </a>
+      </div>
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+      <div class="sidebar-footer">Administration &middot; IST</div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu">☰</button>
+          <div class="topbar-title" id="topbar-title">Admin Dashboard</div>
+        </div>
+        <div class="topbar-right">
+          <span class="ist-pill" id="ist-clock">IST</span>
+          <button class="icon-btn" id="notif-btn" aria-label="Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-badge hidden" id="notif-badge">0</span>
+          </button>
+          <div class="dropdown-panel hidden" id="notif-panel">
+            <div class="dropdown-header"><span>Notifications</span><button class="btn btn-ghost btn-sm" id="mark-all-read-btn">Mark all read</button></div>
+            <div class="dropdown-body" id="notif-list"></div>
+          </div>
+          <button class="profile-trigger" id="profile-btn">
+            <span class="avatar" id="topbar-avatar">AD</span>
+            <span class="profile-meta"><span class="profile-name" id="topbar-user-name">Admin</span><br/><span class="profile-role" id="topbar-user-role">ADMIN</span></span>
+          </button>
+          <div class="dropdown-panel narrow hidden" id="profile-panel">
+            <button class="dropdown-menu-btn" id="menu-profile-btn">Audit Logs</button>
+            <button class="dropdown-menu-btn danger" id="menu-logout-btn">Sign Out</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content" id="page-content">
+        <div class="loading-wrap"><div class="spinner"></div>Loading administration console...</div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/shell.js"></script>
+  <script>
+    let activeSection = 'overview';
+    let departmentsCache = [];
+    let staffCache = [];
+    let leavesFilter = '';
+
+    const NAV = [
+      { section: 'Operations' },
+      { id: 'overview', label: 'Overview', active: true, icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>` },
+      { id: 'doctors', label: 'Doctors', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>` },
+      { id: 'nurses', label: 'Nurses', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>` },
+      { id: 'departments', label: 'Departments', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>` },
+      { id: 'leaves', label: 'Leave Approvals', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>` },
+      { section: 'Records & Comms' },
+      { id: 'patients', label: 'Patients', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>` },
+      { id: 'announcements', label: 'Announcements', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-5v12L3 14v-3z"/></svg>` },
+      { id: 'audit', label: 'Audit Logs', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>` }
+    ];
+
+    async function boot() {
+      const user = await MediCareAPI.requireRole('ADMIN');
+      if (!user) return;
+      MediCareShell.init({
+        user,
+        title: 'Admin Dashboard',
+        navItems: NAV,
+        onNavigate: (sec) => { activeSection = sec; renderSection(); },
+        onProfileClick: () => goSec('audit')
+      });
+      await renderSection();
+    }
+
+    function goSec(sec) {
+      activeSection = sec;
+      document.querySelectorAll('#sidebar-nav .nav-item').forEach(b => b.classList.toggle('active', b.dataset.section === sec));
+      renderSection();
+    }
+
+    async function renderSection() {
+      const el = document.getElementById('page-content');
+      el.innerHTML = `<div class="loading-wrap"><div class="spinner"></div>Loading...</div>`;
+      const titles = {
+        overview: 'Hospital Overview & Analytics',
+        doctors: 'Doctor Management',
+        nurses: 'Nurse Management',
+        departments: 'Department Management',
+        leaves: 'Leave Approval Queue',
+        patients: 'Registered Patients',
+        announcements: 'Hospital Announcements',
+        audit: 'Audit History'
+      };
+      document.getElementById('topbar-title').textContent = titles[activeSection];
+
+      try {
+        if (activeSection === 'overview') return await renderOverview(el);
+        if (activeSection === 'doctors') return await renderDoctors(el);
+        if (activeSection === 'nurses') return await renderNurses(el);
+        if (activeSection === 'departments') return await renderDepartments(el);
+        if (activeSection === 'leaves') return await renderLeaves(el);
+        if (activeSection === 'patients') return await renderPatients(el);
+        if (activeSection === 'announcements') return await renderAnnouncements(el);
+        if (activeSection === 'audit') return await renderAudit(el);
+      } catch (err) {
+        el.innerHTML = `<div class="alert alert-error">${MediCareAPI.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function renderOverview(el) {
+      const d = await MediCareAPI.get('/api/admin/dashboard');
+      const maxDocs = Math.max(1, ...d.doctorsByDepartment.map(x => x.doctorCount));
+      el.innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-card"><div><div class="stat-label">Total Doctors</div><div class="stat-value">${d.totalDoctors}</div><div class="stat-foot">${d.activeDoctors} active</div></div><div class="stat-icon navy">🩺</div></div>
+          <div class="stat-card"><div><div class="stat-label">Available Now</div><div class="stat-value" style="color:#047857">${d.availableDoctors}</div><div class="stat-foot">In IST schedule</div></div><div class="stat-icon green">✓</div></div>
+          <div class="stat-card"><div><div class="stat-label">Doctors On Leave</div><div class="stat-value" style="color:#B45309">${d.doctorsOnLeave}</div><div class="stat-foot">Approved leaves</div></div><div class="stat-icon amber">📅</div></div>
+          <div class="stat-card"><div><div class="stat-label">Total Nurses</div><div class="stat-value">${d.totalNurses}</div><div class="stat-foot">${d.activeNurses} active</div></div><div class="stat-icon teal">➕</div></div>
+          <div class="stat-card"><div><div class="stat-label">Total Patients</div><div class="stat-value">${d.totalPatients}</div><div class="stat-foot">Registered users</div></div><div class="stat-icon navy">👤</div></div>
+          <div class="stat-card"><div><div class="stat-label">Pending Leaves</div><div class="stat-value" style="color:#DC2626">${d.pendingLeaveRequests}</div><div class="stat-foot">Need review</div></div><div class="stat-icon red">⏳</div></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Pending Leave Requests</div><button class="btn btn-outline btn-sm" onclick="goSec('leaves')">Manage All</button></div>
+            ${d.recentPendingLeaves.length ? `
+              <div class="table-wrap"><table><thead><tr><th>Staff</th><th>Type</th><th>Dates</th><th>Action</th></tr></thead><tbody>
+                ${d.recentPendingLeaves.map(l => `
+                  <tr>
+                    <td><strong>${MediCareAPI.escapeHtml(l.staffName)}</strong><br/><small style="color:var(--text-muted)">${l.staffType} · ${MediCareAPI.escapeHtml(l.departmentName)}</small></td>
+                    <td>${l.leaveType}</td>
+                    <td>${MediCareAPI.formatDate(l.startDate)} – ${MediCareAPI.formatDate(l.endDate)}</td>
+                    <td style="white-space:nowrap">
+                      <button class="btn btn-success btn-sm" onclick="decideLeave(${l.id}, 'approve')">Approve</button>
+                      <button class="btn btn-danger btn-sm" onclick="decideLeave(${l.id}, 'reject')">Reject</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody></table></div>
+            ` : `<div class="empty-state"><h4>All caught up!</h4><p>No pending leave requests.</p></div>`}
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Staffing by Department</div><div class="card-subtitle">Active doctors &amp; nurses</div></div>
+            ${d.doctorsByDepartment.map(dep => `
+              <div class="bar-row">
+                <div class="bar-meta"><span>${MediCareAPI.escapeHtml(dep.departmentName)}</span><span style="color:var(--text-muted);font-weight:500">${dep.availableDoctors}/${dep.doctorCount} Dr · ${dep.nurseCount} Nr</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.round((dep.doctorCount / maxDocs) * 100)}%"></div></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Recent Audit Activity</div><button class="btn btn-outline btn-sm" onclick="goSec('audit')">Full History</button></div>
+          <div class="table-wrap"><table><thead><tr><th>Time (IST)</th><th>Actor</th><th>Action</th><th>Details</th></tr></thead><tbody>
+            ${d.recentAuditLogs.map(a => `<tr><td>${MediCareAPI.formatIST(a.createdAt)}</td><td>${MediCareAPI.escapeHtml(a.actorEmail || 'system')}</td><td><span class="badge badge-navy">${MediCareAPI.escapeHtml(a.action)}</span></td><td>${MediCareAPI.escapeHtml(a.details || '')}</td></tr>`).join('')}
+          </tbody></table></div>
+        </div>
+      `;
+    }
+
+    async function loadMeta() {
+      [departmentsCache, staffCache] = await Promise.all([
+        MediCareAPI.get('/api/admin/departments'),
+        MediCareAPI.get('/api/admin/staff')
+      ]);
+    }
+
+    async function renderDoctors(el) {
+      await loadMeta();
+      const doctors = staffCache.filter(s => s.staffType === 'DOCTOR');
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Doctors (${doctors.length})</div><div class="card-subtitle">Create, edit, deactivate doctors and manage weekly consultation timings.</div></div>
+            <button class="btn btn-primary" onclick="openDoctorFormModal()">+ Add Doctor</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Doctor</th><th>Department</th><th>Room</th><th>Availability</th><th>Account</th><th>Actions</th></tr></thead><tbody>
+            ${doctors.map(d => `
+              <tr>
+                <td><strong>${MediCareAPI.escapeHtml(d.fullName)}</strong><br/><small style="color:var(--text-muted)">${MediCareAPI.escapeHtml(d.employeeCode)} · ${MediCareAPI.escapeHtml(d.specialization)}</small></td>
+                <td>${MediCareAPI.escapeHtml(d.departmentName)}</td>
+                <td>${MediCareAPI.escapeHtml(d.consultationRoom || '—')}</td>
+                <td>${MediCareAPI.badgeHtml(d.currentAvailability)}</td>
+                <td>${d.active ? '<span class="badge badge-ACTIVE"><span class="badge-dot"></span>Active</span>' : '<span class="badge badge-INACTIVE"><span class="badge-dot"></span>Inactive</span>'}</td>
+                <td style="white-space:nowrap">
+                  <button class="btn btn-outline btn-sm" onclick="openDoctorScheduleModal(${d.staffId}, '${MediCareAPI.escapeHtml(d.fullName)}')">Schedule</button>
+                  <button class="btn btn-outline btn-sm" onclick="openDoctorFormModal(${d.staffId})">Edit</button>
+                  ${d.active ? `<button class="btn btn-danger btn-sm" onclick="deactivateStaff(${d.staffId}, '${MediCareAPI.escapeHtml(d.fullName)}', 'doctors')">Deactivate</button>` : ''}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody></table></div>
+        </div>
+      `;
+    }
+
+    function openDoctorFormModal(staffId = null) {
+      const existing = staffId ? staffCache.find(s => s.staffId === staffId) : null;
+      const deptOpts = departmentsCache.filter(d => d.active || (existing && existing.departmentId === d.id))
+        .map(d => `<option value="${d.id}" ${existing?.departmentId === d.id ? 'selected' : ''}>${MediCareAPI.escapeHtml(d.name)}</option>`).join('');
+
+      MediCareAPI.openModal({
+        title: existing ? 'Edit Doctor Profile' : 'Add New Doctor',
+        large: true,
+        bodyHtml: `
+          <form id="adm-doc-form"><div class="form-grid">
+            <div class="form-group"><label class="form-label">Full Name *</label><input id="df-name" class="form-control" value="${MediCareAPI.escapeHtml(existing?.fullName || '')}" required /></div>
+            <div class="form-group"><label class="form-label">Phone *</label><input id="df-phone" class="form-control" value="${MediCareAPI.escapeHtml(existing?.phone || '')}" required /></div>
+            ${existing ? '' : `
+              <div class="form-group"><label class="form-label">Email *</label><input id="df-email" type="email" class="form-control" required /></div>
+              <div class="form-group"><label class="form-label">Temporary Password *</label><input id="df-pass" type="password" class="form-control" minlength="8" required /></div>
+            `}
+            <div class="form-group"><label class="form-label">Department *</label><select id="df-dept" class="form-control" required>${deptOpts}</select></div>
+            <div class="form-group"><label class="form-label">Specialization *</label><input id="df-spec" class="form-control" value="${MediCareAPI.escapeHtml(existing?.specialization || '')}" required /></div>
+            <div class="form-group"><label class="form-label">Qualification</label><input id="df-qual" class="form-control" value="${MediCareAPI.escapeHtml(existing?.qualification || '')}" /></div>
+            <div class="form-group"><label class="form-label">Experience (Years)</label><input id="df-exp" type="number" min="0" max="70" class="form-control" value="${existing?.experienceYears ?? 0}" /></div>
+            <div class="form-group"><label class="form-label">License Number</label><input id="df-lic" class="form-control" value="${MediCareAPI.escapeHtml(existing?.licenseNumber || '')}" /></div>
+            <div class="form-group"><label class="form-label">Consultation Room</label><input id="df-room" class="form-control" value="${MediCareAPI.escapeHtml(existing?.consultationRoom || '')}" /></div>
+            <div class="form-group"><label class="form-label">Availability Mode</label>
+              <select id="df-avail" class="form-control">
+                <option value="AUTO" ${existing?.adminAvailabilityStatus === 'AUTO' ? 'selected' : ''}>AUTO (Follow IST Schedule)</option>
+                <option value="AVAILABLE" ${existing?.adminAvailabilityStatus === 'AVAILABLE' ? 'selected' : ''}>Force Available</option>
+                <option value="NOT_AVAILABLE" ${existing?.adminAvailabilityStatus === 'NOT_AVAILABLE' ? 'selected' : ''}>Force Not Available</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">Public Directory</label>
+              <select id="df-pub" class="form-control">
+                <option value="true" ${existing?.publicDisplay !== false ? 'selected' : ''}>Visible to Patients</option>
+                <option value="false" ${existing?.publicDisplay === false ? 'selected' : ''}>Hidden</option>
+              </select>
+            </div>
+            <div class="form-group full"><label class="form-label">Bio</label><textarea id="df-bio" class="form-control">${MediCareAPI.escapeHtml(existing?.bio || '')}</textarea></div>
+          </div></form>
+        `,
+        footerHtml: `<button class="btn btn-outline" onclick="MediCareAPI.closeModal()">Cancel</button><button class="btn btn-primary" id="df-save">${existing ? 'Update Doctor' : 'Create Doctor'}</button>`,
+        onMount: () => {
+          document.getElementById('df-save').onclick = async () => {
+            try {
+              const common = {
+                fullName: document.getElementById('df-name').value.trim(),
+                phone: document.getElementById('df-phone').value.trim(),
+                departmentId: Number(document.getElementById('df-dept').value),
+                specialization: document.getElementById('df-spec').value.trim(),
+                qualification: document.getElementById('df-qual').value.trim(),
+                experienceYears: Number(document.getElementById('df-exp').value || 0),
+                licenseNumber: document.getElementById('df-lic').value.trim(),
+                consultationRoom: document.getElementById('df-room').value.trim(),
+                bio: document.getElementById('df-bio').value.trim(),
+                publicDisplay: document.getElementById('df-pub').value === 'true',
+                adminAvailabilityStatus: document.getElementById('df-avail').value
+              };
+              if (existing) {
+                await MediCareAPI.put(`/api/admin/doctors/${staffId}`, { ...common, active: true });
+                MediCareAPI.toast('Doctor updated.', 'success');
+              } else {
+                await MediCareAPI.post('/api/admin/doctors', {
+                  ...common,
+                  email: document.getElementById('df-email').value.trim(),
+                  password: document.getElementById('df-pass').value
+                });
+                MediCareAPI.toast('Doctor added successfully.', 'success');
+              }
+              MediCareAPI.closeModal();
+              renderSection();
+            } catch (err) { MediCareAPI.toast(err.message, 'error'); }
+          };
+        }
+      });
+    }
+
+    async function openDoctorScheduleModal(staffId, docName) {
+      const schedules = await MediCareAPI.get(`/api/admin/doctors/${staffId}/schedules`);
+      MediCareAPI.openModal({
+        title: `Consultation Schedule – ${docName}`,
+        large: true,
+        bodyHtml: `
+          <form id="add-ds-form" style="margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border-light)">
+            <div class="form-grid" style="grid-template-columns:repeat(4,1fr)">
+              <div class="form-group"><label class="form-label">Day</label><select id="ds-day" class="form-control"><option>MONDAY</option><option>TUESDAY</option><option>WEDNESDAY</option><option>THURSDAY</option><option>FRIDAY</option><option>SATURDAY</option><option>SUNDAY</option></select></div>
+              <div class="form-group"><label class="form-label">Start (IST)</label><input id="ds-start" type="time" value="09:00" class="form-control" required /></div>
+              <div class="form-group"><label class="form-label">End (IST)</label><input id="ds-end" type="time" value="13:00" class="form-control" required /></div>
+              <div class="form-group"><label class="form-label">Room</label><input id="ds-room" class="form-control" placeholder="OPD-301" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="margin-top:10px">+ Add Timing Slot</button>
+          </form>
+          <div class="table-wrap"><table><thead><tr><th>Day</th><th>Start</th><th>End</th><th>Room</th><th></th></tr></thead><tbody>
+            ${schedules.length ? schedules.map(s => `<tr><td>${s.dayOfWeek}</td><td>${s.startTime}</td><td>${s.endTime}</td><td>${MediCareAPI.escapeHtml(s.roomNumber || '—')}</td><td><button class="btn btn-danger btn-sm" onclick="delDocSched(${s.id}, ${staffId}, '${MediCareAPI.escapeHtml(docName)}')">Remove</button></td></tr>`).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">No slots yet.</td></tr>`}
+          </tbody></table></div>
+        `,
+        footerHtml: `<button class="btn btn-outline" onclick="MediCareAPI.closeModal()">Close</button>`,
+        onMount: () => {
+          document.getElementById('add-ds-form').onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+              await MediCareAPI.post(`/api/admin/doctors/${staffId}/schedules`, {
+                dayOfWeek: document.getElementById('ds-day').value,
+                startTime: document.getElementById('ds-start').value,
+                endTime: document.getElementById('ds-end').value,
+                roomNumber: document.getElementById('ds-room').value.trim() || null
+              });
+              MediCareAPI.toast('Schedule slot added.', 'success');
+              openDoctorScheduleModal(staffId, docName);
+            } catch (err) { MediCareAPI.toast(err.message, 'error'); }
+          };
+        }
+      });
+    }
+    async function delDocSched(id, staffId, docName) {
+      await MediCareAPI.del(`/api/admin/doctor-schedules/${id}`);
+      MediCareAPI.toast('Schedule slot removed.', 'success');
+      openDoctorScheduleModal(staffId, docName);
+    }
+
+    async function renderNurses(el) {
+      await loadMeta();
+      const nurses = staffCache.filter(s => s.staffType === 'NURSE');
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Nurses (${nurses.length})</div><div class="card-subtitle">Manage nursing staff profiles and ward shift assignments.</div></div>
+            <button class="btn btn-primary" onclick="openNurseFormModal()">+ Add Nurse</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Nurse</th><th>Department</th><th>Qualification</th><th>Account</th><th>Actions</th></tr></thead><tbody>
+            ${nurses.map(n => `
+              <tr>
+                <td><strong>${MediCareAPI.escapeHtml(n.fullName)}</strong><br/><small style="color:var(--text-muted)">${MediCareAPI.escapeHtml(n.employeeCode)} · ${MediCareAPI.escapeHtml(n.email)}</small></td>
+                <td>${MediCareAPI.escapeHtml(n.departmentName)}</td>
+                <td>${MediCareAPI.escapeHtml(n.qualification || '—')}</td>
+                <td>${n.active ? '<span class="badge badge-ACTIVE"><span class="badge-dot"></span>Active</span>' : '<span class="badge badge-INACTIVE"><span class="badge-dot"></span>Inactive</span>'}</td>
+                <td style="white-space:nowrap">
+                  <button class="btn btn-outline btn-sm" onclick="openNurseScheduleModal(${n.staffId}, '${MediCareAPI.escapeHtml(n.fullName)}')">Shifts</button>
+                  <button class="btn btn-outline btn-sm" onclick="openNurseFormModal(${n.staffId})">Edit</button>
+                  ${n.active ? `<button class="btn btn-danger btn-sm" onclick="deactivateStaff(${n.staffId}, '${MediCareAPI.escapeHtml(n.fullName)}', 'nurses')">Deactivate</button>` : ''}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody></table></div>
+        </div>
+      `;
+    }
+
+    function openNurseFormModal(staffId = null) {
+      const existing = staffId ? staffCache.find(s => s.staffId === staffId) : null;
+      const deptOpts = departmentsCache.filter(d => d.active || existing?.departmentId === d.id)
+        .map(d => `<option value="${d.id}" ${existing?.departmentId === d.id ? 'selected' : ''}>${MediCareAPI.escapeHtml(d.name)}</option>`).join('');
+      MediCareAPI.openModal({
+        title: existing ? 'Edit Nurse' : 'Add New Nurse',
+        bodyHtml: `
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Full Name *</label><input id="nf-name" class="form-control" value="${MediCareAPI.escapeHtml(existing?.fullName || '')}" required /></div>
+            <div class="form-group"><label class="form-label">Phone *</label><input id="nf-phone" class="form-control" value="${MediCareAPI.escapeHtml(existing?.phone || '')}" required /></div>
+            ${existing ? '' : `
+              <div class="form-group"><label class="form-label">Email *</label><input id="nf-email" type="email" class="form-control" required /></div>
+              <div class="form-group"><label class="form-label">Temporary Password *</label><input id="nf-pass" type="password" class="form-control" minlength="8" required /></div>
+            `}
+            <div class="form-group"><label class="form-label">Department *</label><select id="nf-dept" class="form-control">${deptOpts}</select></div>
+            <div class="form-group"><label class="form-label">Qualification</label><input id="nf-qual" class="form-control" value="${MediCareAPI.escapeHtml(existing?.qualification || '')}" /></div>
+            <div class="form-group"><label class="form-label">Experience (Years)</label><input id="nf-exp" type="number" min="0" class="form-control" value="${existing?.experienceYears ?? 0}" /></div>
+            <div class="form-group"><label class="form-label">License Number</label><input id="nf-lic" class="form-control" value="${MediCareAPI.escapeHtml(existing?.licenseNumber || '')}" /></div>
+          </div>
+        `,
+        footerHtml: `<button class="btn btn-outline" onclick="MediCareAPI.closeModal()">Cancel</button><button class="btn btn-primary" id="nf-save">${existing ? 'Update Nurse' : 'Create Nurse'}</button>`,
+        onMount: () => {
+          document.getElementById('nf-save').onclick = async () => {
+            try {
+              const common = {
+                fullName: document.getElementById('nf-name').value.trim(),
+                phone: document.getElementById('nf-phone').value.trim(),
+                departmentId: Number(document.getElementById('nf-dept').value),
+                qualification: document.getElementById('nf-qual').value.trim(),
+                experienceYears: Number(document.getElementById('nf-exp').value || 0),
+                licenseNumber: document.getElementById('nf-lic').value.trim()
+              };
+              if (existing) {
+                await MediCareAPI.put(`/api/admin/nurses/${staffId}`, { ...common, active: true });
+                MediCareAPI.toast('Nurse updated.', 'success');
+              } else {
+                await MediCareAPI.post('/api/admin/nurses', {
+                  ...common,
+                  email: document.getElementById('nf-email').value.trim(),
+                  password: document.getElementById('nf-pass').value
+                });
+                MediCareAPI.toast('Nurse added successfully.', 'success');
+              }
+              MediCareAPI.closeModal();
+              renderSection();
+            } catch (err) { MediCareAPI.toast(err.message, 'error'); }
+          };
+        }
+      });
+    }
+
+    async function openNurseScheduleModal(staffId, name) {
+      const schedules = await MediCareAPI.get(`/api/admin/nurses/${staffId}/schedules`);
+      MediCareAPI.openModal({
+        title: `Duty Shifts – ${name}`,
+        large: true,
+        bodyHtml: `
+          <form id="add-ns-form" style="margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border-light)">
+            <div class="form-grid" style="grid-template-columns:repeat(3,1fr)">
+              <div class="form-group"><label class="form-label">Day</label><select id="ns-day" class="form-control"><option>MONDAY</option><option>TUESDAY</option><option>WEDNESDAY</option><option>THURSDAY</option><option>FRIDAY</option><option>SATURDAY</option><option>SUNDAY</option></select></div>
+              <div class="form-group"><label class="form-label">Shift</label><select id="ns-shift" class="form-control"><option>MORNING</option><option>EVENING</option><option>NIGHT</option></select></div>
+              <div class="form-group"><label class="form-label">Ward Name *</label><input id="ns-ward" class="form-control" placeholder="General Ward A1" required /></div>
+              <div class="form-group"><label class="form-label">Start</label><input id="ns-start" type="time" value="07:00" class="form-control" required /></div>
+              <div class="form-group"><label class="form-label">End</label><input id="ns-end" type="time" value="15:00" class="form-control" required /></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="margin-top:10px">+ Assign Shift</button>
+          </form>
+          <div class="table-wrap"><table><thead><tr><th>Day</th><th>Shift</th><th>Timings</th><th>Ward</th><th></th></tr></thead><tbody>
+            ${schedules.length ? schedules.map(s => `<tr><td>${s.dayOfWeek}</td><td>${s.shiftName}</td><td>${s.startTime} – ${s.endTime}</td><td>${MediCareAPI.escapeHtml(s.wardName)}</td><td><button class="btn btn-danger btn-sm" onclick="delNurseSched(${s.id}, ${staffId}, '${MediCareAPI.escapeHtml(name)}')">Remove</button></td></tr>`).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">No shifts assigned.</td></tr>`}
+          </tbody></table></div>
+        `,
+        footerHtml: `<button class="btn btn-outline" onclick="MediCareAPI.closeModal()">Close</button>`,
+        onMount: () => {
+          document.getElementById('add-ns-form').onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+              await MediCareAPI.post(`/api/admin/nurses/${staffId}/schedules`, {
+                dayOfWeek: document.getElementById('ns-day').value,
+                shiftName: document.getElementById('ns-shift').value,
+                wardName: document.getElementById('ns-ward').value.trim(),
+                startTime: document.getElementById('ns-start').value,
+                endTime: document.getElementById('ns-end').value
+              });
+              MediCareAPI.toast('Shift assigned.', 'success');
+              openNurseScheduleModal(staffId, name);
+            } catch (err) { MediCareAPI.toast(err.message, 'error'); }
+          };
+        }
+      });
+    }
+    async function delNurseSched(id, staffId, name) {
+      await MediCareAPI.del(`/api/admin/nurse-schedules/${id}`);
+      openNurseScheduleModal(staffId, name);
+    }
+
+    async function deactivateStaff(staffId, name, type) {
+      const ok = await MediCareAPI.confirmDialog('Deactivate Staff Account', `Are you sure you want to deactivate ${name}? They will no longer be able to log in.`, 'Deactivate', true);
+      if (!ok) return;
+      await MediCareAPI.del(`/api/admin/${type}/${staffId}`);
+      MediCareAPI.toast(`${name} deactivated.`, 'success');
+      renderSection();
+    }
+
+    async function renderDepartments(el) {
+      departmentsCache = await MediCareAPI.get('/api/admin/departments');
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Departments (${departmentsCache.length})</div>
+            <button class="btn btn-primary" onclick="openDeptModal()">+ Add Department</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Code</th><th>Department</th><th>Floor</th><th>Doctors</th><th>Status</th><th>Action</th></tr></thead><tbody>
+            ${departmentsCache.map(d => `
+              <tr>
+                <td><span class="badge badge-teal">${MediCareAPI.escapeHtml(d.code)}</span></td>
+                <td><strong>${MediCareAPI.escapeHtml(d.name)}</strong><br/><small style="color:var(--text-muted)">${MediCareAPI.escapeHtml(d.description || '')}</small></td>
+                <td>${MediCareAPI.escapeHtml(d.floorLocation || '—')}</td>
+                <td>${d.availableDoctorCount}/${d.doctorCount} avail.</td>
+                <td>${d.active ? '<span class="badge badge-ACTIVE"><span class="badge-dot"></span>Active</span>' : '<span class="badge badge-INACTIVE"><span class="badge-dot"></span>Inactive</span>'}</td>
+                <td><button class="btn btn-outline btn-sm" onclick="openDeptModal(${d.id})">Edit</button></td>
+              </tr>
+            `).join('')}
+          </tbody></table></div>
+        </div>
+      `;
+    }
+
+    function openDeptModal(id = null) {
+      const existing = id ? departmentsCache.find(d => d.id === id) : null;
+      MediCareAPI.openModal({
+        title: existing ? 'Edit Department' : 'Create Department',
+        bodyHtml: `
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Department Name *</label><input id="dp-name" class="form-control" value="${MediCareAPI.escapeHtml(existing?.name || '')}" required /></div>
+            <div class="form-group"><label class="form-label">Code *</label><input id="dp-code" class="form-control" value="${MediCareAPI.escapeHtml(existing?.code || '')}" placeholder="e.g., CARD" required /></div>
+            <div class="form-group"><label class="form-label">Floor Location</label><input id="dp-floor" class="form-control" value="${MediCareAPI.escapeHtml(existing?.floorLocation || '')}" placeholder="Block A - Floor 3" /></div>
+            <div class="form-group"><label class="form-label">Status</label><select id="dp-active" class="form-control"><option value="true" ${existing?.active !== false ? 'selected' : ''}>Active</option><option value="false" ${existing?.active === false ? 'selected' : ''}>Inactive</option></select></div>
+            <div class="form-group full"><label class="form-label">Description</label><textarea id="dp-desc" class="form-control">${MediCareAPI.escapeHtml(existing?.description || '')}</textarea></div>
+          </div>
+        `,
+        footerHtml: `<button class="btn btn-outline" onclick="MediCareAPI.closeModal()">Cancel</button><button class="btn btn-primary" id="dp-save">Save Department</button>`,
+        onMount: () => {
+          document.getElementById('dp-save').onclick = async () => {
+            try {
+              const payload = {
+                name: document.getElementById('dp-name').value.trim(),
+                code: document.getElementById('dp-code').value.trim(),
+                floorLocation: document.getElementById('dp-floor').value.trim(),
+                description: document.getElementById('dp-desc').value.trim(),
+                active: document.getElementById('dp-active').value === 'true'
+              };
+              if (existing) {
+                await MediCareAPI.put(`/api/admin/departments/${id}`, payload);
+              } else {
+                await MediCareAPI.post('/api/admin/departments', payload);
+              }
+              MediCareAPI.closeModal();
+              MediCareAPI.toast('Department saved.', 'success');
+              renderSection();
+            } catch (err) { MediCareAPI.toast(err.message, 'error'); }
+          };
+        }
+      });
+    }
+
+    async function renderLeaves(el) {
+      const url = '/api/admin/leave-requests' + (leavesFilter ? `?status=${leavesFilter}` : '');
+      const leaves = await MediCareAPI.get(url);
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Leave Requests (${leaves.length})</div>
+            <div class="tabs" style="margin:0">
+              ${['', 'PENDING', 'APPROVED', 'REJECTED'].map(s => `<button class="tab-btn ${leavesFilter === s ? 'active' : ''}" onclick="leavesFilter='${s}';renderSection()">${s || 'ALL'}</button>`).join('')}
+            </div>
+          </div>
+          ${leaves.length ? `
+            <div class="table-wrap"><table><thead><tr><th>Staff</th><th>Leave</th><th>Dates</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead><tbody>
+              ${leaves.map(l => `
+                <tr>
+                  <td><strong>${MediCareAPI.escapeHtml(l.staffName)}</strong><br/><small style="color:var(--text-muted)">${l.staffType} · ${MediCareAPI.escapeHtml(l.departmentName)}</small></td>
+                  <td>${l.leaveType}</td>
+                  <td>${MediCareAPI.formatDate(l.startDate)} – ${MediCareAPI.formatDate(l.endDate)}</td>
+                  <td style="max-width:240px">${MediCareAPI.escapeHtml(l.reason)}</td>
+                  <td>${MediCareAPI.badgeHtml(l.status)}${l.adminRemarks ? `<br/><small style="color:var(--text-muted)">${MediCareAPI.escapeHtml(l.adminRemarks)}</small>` : ''}</td>
+                  <td style="white-space:nowrap">${l.status === 'PENDING' ? `
+                    <button class="btn btn-success btn-sm" onclick="decideLeave(${l.id}, 'approve')">Approve</button>
+                    <button class="btn btn-danger btn-sm" onclick="decideLeave(${l.id}, 'reject')">Reject</button>
+                  ` : `<small style="color:var(--text-muted)">By ${MediCareAPI.escapeHtml(l.reviewedByName || 'Admin')}</small>`}</td>
+                </tr>
+              `).join('')}
+            </tbody></table></div>
+          ` : `<div class="empty-state"><h4>No leave requests match this filter.</h4></div>`}
+        </div>
+      `;
+    }
+
+    function decideLeave(id, action) {
+      const isApprove = action === 'approve';
+      MediCareAPI.openModal({
+        title: isApprove ? 'Approve Leave Request' : 'Reject Leave Request',
+        bodyHtml: `
+          <div class="form-group">
+            <label class="form-label">Admin Remarks (Optional)</label>
+            <textarea id="lv-remarks" class="form-control" placeholder="${isApprove ? 'e.g., Approved. Coverage arranged.' : 'e.g., Insufficient department coverage on requested dates.'}"></textarea>
+          </div>
+        `,
+        footerHtml: `<button class="btn btn-outline" onclick="MediCareAPI.closeModal()">Cancel</button><button class="btn ${isApprove ? 'btn-success' : 'btn-danger'}" id="lv-confirm">${isApprove ? 'Confirm Approval' : 'Confirm Rejection'}</button>`,
+        onMount: () => {
+          document.getElementById('lv-confirm').onclick = async () => {
+            try {
+              await MediCareAPI.put(`/api/admin/leave-requests/${id}/${action}`, {
+                adminRemarks: document.getElementById('lv-remarks').value.trim()
+              });
+              MediCareAPI.closeModal();
+              MediCareAPI.toast(`Leave request ${isApprove ? 'approved' : 'rejected'}.`, 'success');
+              renderSection();
+            } catch (err) { MediCareAPI.toast(err.message, 'error'); }
+          };
+        }
+      });
+    }
+
+    async function renderPatients(el) {
+      const patients = await MediCareAPI.get('/api/admin/patients');
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-header"><div class="card-title">Registered Patients (${patients.length})</div></div>
+          <div class="table-wrap"><table><thead><tr><th>Patient</th><th>Contact</th><th>Demographics</th><th>Blood Group</th><th>Registered</th></tr></thead><tbody>
+            ${patients.map(p => `
+              <tr>
+                <td><strong>${MediCareAPI.escapeHtml(p.fullName)}</strong><br/><small style="color:var(--text-muted)">${MediCareAPI.escapeHtml(p.address)}</small></td>
+                <td>${MediCareAPI.escapeHtml(p.email)}<br/><small>${MediCareAPI.escapeHtml(p.phone)}</small></td>
+                <td>${p.gender} · DOB ${MediCareAPI.formatDate(p.dateOfBirth)}</td>
+                <td>${MediCareAPI.escapeHtml(p.bloodGroup || '—')}</td>
+                <td>${MediCareAPI.formatIST(p.registeredAt)}</td>
+              </tr>
+            `).join('')}
+          </tbody></table></div>
+        </div>
+      `;
+    }
+
+    async function renderAnnouncements(el) {
+      const [list, depts] = await Promise.all([
+        MediCareAPI.get('/api/announcements'),
+        MediCareAPI.get('/api/admin/departments')
+      ]);
+      departmentsCache = depts;
+      el.innerHTML = `
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Publish Announcement</div></div>
+            <form id="ann-form">
+              <div class="form-grid">
+                <div class="form-group full"><label class="form-label">Title *</label><input id="an-title" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">Category</label><select id="an-cat" class="form-control"><option>GENERAL</option><option>SCHEDULE</option><option>DEPARTMENT</option><option>EMERGENCY</option><option>HOLIDAY</option></select></div>
+                <div class="form-group"><label class="form-label">Audience</label><select id="an-target" class="form-control"><option>ALL</option><option>PATIENT</option><option>DOCTOR</option><option>NURSE</option></select></div>
+                <div class="form-group"><label class="form-label">Department (Optional)</label><select id="an-dept" class="form-control"><option value="">Hospital-wide</option>${depts.map(d => `<option value="${d.id}">${MediCareAPI.escapeHtml(d.name)}</option>`).join('')}</select></div>
+                <div class="form-group"><label class="form-label">Expires On (Optional)</label><input id="an-exp" type="date" class="form-control" /></div>
+                <div class="form-group full"><label class="form-label">Message *</label><textarea id="an-msg" class="form-control" required></textarea></div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="margin-top:14px">Publish Notice</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Published Notices</div></div>
+            ${list.length ? list.map(a => `
+              <div class="notice-item">
+                <div class="notice-top"><span class="notice-title">${MediCareAPI.escapeHtml(a.title)}</span><span class="badge ${a.active ? 'badge-teal' : 'badge-INACTIVE'}">${a.targetRole}</span></div>
+                <div class="notice-msg">${MediCareAPI.escapeHtml(a.message)}</div>
+                <div class="notice-meta" style="display:flex;justify-content:space-between;align-items:center">
+                  <span>${MediCareAPI.formatIST(a.createdAt)}</span>
+                  ${a.active ? `<button class="btn btn-danger btn-sm" onclick="deactivateAnn(${a.id})">Deactivate</button>` : '<span>Inactive</span>'}
+                </div>
+              </div>
+            `).join('') : `<div class="empty-state"><h4>No announcements yet.</h4></div>`}
+          </div>
+        </div>
+      `;
+      document.getElementById('ann-form').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await MediCareAPI.post('/api/admin/announcements', {
+            title: document.getElementById('an-title').value.trim(),
+            message: document.getElementById('an-msg').value.trim(),
+            category: document.getElementById('an-cat').value,
+            targetRole: document.getElementById('an-target').value,
+            departmentId: document.getElementById('an-dept').value ? Number(document.getElementById('an-dept').value) : null,
+            expiresAt: document.getElementById('an-exp').value || null
+          });
+          MediCareAPI.toast('Announcement published.', 'success');
+          renderSection();
+        } catch (err) { MediCareAPI.toast(err.message, 'error'); }
+      };
+    }
+    async function deactivateAnn(id) {
+      await MediCareAPI.del(`/api/admin/announcements/${id}`);
+      MediCareAPI.toast('Announcement deactivated.', 'success');
+      renderSection();
+    }
+
+    async function renderAudit(el) {
+      const logs = await MediCareAPI.get('/api/admin/audit-logs');
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-header"><div class="card-title">Security &amp; Administrative Audit Log</div></div>
+          <div class="table-wrap"><table><thead><tr><th>Time (IST)</th><th>Actor</th><th>Role</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>
+            ${logs.map(l => `
+              <tr>
+                <td style="white-space:nowrap">${MediCareAPI.formatIST(l.createdAt)}</td>
+                <td>${MediCareAPI.escapeHtml(l.actorEmail || 'system')}</td>
+                <td><span class="badge badge-teal">${MediCareAPI.escapeHtml(l.actorRole || '')}</span></td>
+                <td><span class="badge badge-navy">${MediCareAPI.escapeHtml(l.action)}</span></td>
+                <td>${MediCareAPI.escapeHtml(l.entityType)} #${MediCareAPI.escapeHtml(l.entityId || '')}</td>
+                <td>${MediCareAPI.escapeHtml(l.details || '')}</td>
+              </tr>
+            `).join('')}
+          </tbody></table></div>
+        </div>
+      `;
+    }
+
+    boot();
+  </script>
+</body>
+</html>

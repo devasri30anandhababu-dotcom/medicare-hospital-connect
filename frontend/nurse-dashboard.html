@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nurse Portal | MediCare – Hospital Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="brand brand-light">
+          <span class="brand-mark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
+          <span>MediCare<span class="brand-sub">Nurse Portal</span></span>
+        </a>
+      </div>
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+      <div class="sidebar-footer">Nursing Staff &middot; IST</div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu">☰</button>
+          <div class="topbar-title" id="topbar-title">Nurse Dashboard</div>
+        </div>
+        <div class="topbar-right">
+          <span class="ist-pill" id="ist-clock">IST</span>
+          <button class="icon-btn" id="notif-btn" aria-label="Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-badge hidden" id="notif-badge">0</span>
+          </button>
+          <div class="dropdown-panel hidden" id="notif-panel">
+            <div class="dropdown-header"><span>Notifications</span><button class="btn btn-ghost btn-sm" id="mark-all-read-btn">Mark all read</button></div>
+            <div class="dropdown-body" id="notif-list"></div>
+          </div>
+          <button class="profile-trigger" id="profile-btn">
+            <span class="avatar" id="topbar-avatar">NR</span>
+            <span class="profile-meta"><span class="profile-name" id="topbar-user-name">Nurse</span><br/><span class="profile-role" id="topbar-user-role">NURSE</span></span>
+          </button>
+          <div class="dropdown-panel narrow hidden" id="profile-panel">
+            <button class="dropdown-menu-btn" id="menu-profile-btn">My Profile</button>
+            <button class="dropdown-menu-btn danger" id="menu-logout-btn">Sign Out</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content" id="page-content">
+        <div class="loading-wrap"><div class="spinner"></div>Loading nurse workspace...</div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/shell.js"></script>
+  <script>
+    let data = null;
+    let activeSection = 'overview';
+
+    const NAV = [
+      { section: 'Nursing Menu' },
+      { id: 'overview', label: 'Dashboard', active: true, icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>` },
+      { id: 'schedule', label: 'Duty Schedule', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>` },
+      { id: 'leaves', label: 'Leave Requests', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6"/></svg>` },
+      { id: 'announcements', label: 'Announcements', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-5v12L3 14v-3z"/></svg>` },
+      { id: 'profile', label: 'Profile Info', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>` }
+    ];
+
+    async function boot() {
+      const user = await MediCareAPI.requireRole('NURSE');
+      if (!user) return;
+      MediCareShell.init({
+        user,
+        title: 'Nurse Dashboard',
+        navItems: NAV,
+        onNavigate: (sec) => { activeSection = sec; render(); },
+        onProfileClick: () => { activeSection = 'profile'; render(); }
+      });
+      await refreshData();
+    }
+
+    async function refreshData() {
+      data = await MediCareAPI.get('/api/nurses/dashboard');
+      render();
+    }
+
+    function render() {
+      const el = document.getElementById('page-content');
+      if (!data) return;
+      const p = data.profile;
+      const titles = { overview: 'Nurse Dashboard', schedule: 'Weekly Duty Schedule', leaves: 'Leave Requests', announcements: 'Hospital Announcements', profile: 'Nurse Profile' };
+      document.getElementById('topbar-title').textContent = titles[activeSection];
+
+      if (activeSection === 'overview') {
+        el.innerHTML = `
+          <div class="welcome-banner">
+            <div>
+              <h2>Welcome, ${MediCareAPI.escapeHtml(p.fullName)}</h2>
+              <p>${MediCareAPI.escapeHtml(p.departmentName)} Department &middot; Employee Code: ${MediCareAPI.escapeHtml(p.employeeCode)}</p>
+            </div>
+            <button class="btn btn-primary" onclick="goSec('leaves')">Apply for Leave</button>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card"><div><div class="stat-label">Assigned Department</div><div class="stat-value" style="font-size:1.35rem">${MediCareAPI.escapeHtml(p.departmentName)}</div><div class="stat-foot">${MediCareAPI.escapeHtml(p.qualification || 'Registered Nurse')}</div></div><div class="stat-icon teal">🏥</div></div>
+            <div class="stat-card"><div><div class="stat-label">Assigned Shifts</div><div class="stat-value">${data.schedules.length}</div><div class="stat-foot">Active weekly shifts</div></div><div class="stat-icon navy">🗓</div></div>
+            <div class="stat-card"><div><div class="stat-label">Pending Leaves</div><div class="stat-value" style="color:#B45309">${data.pendingLeaves}</div><div class="stat-foot">Awaiting review</div></div><div class="stat-icon amber">⏳</div></div>
+            <div class="stat-card"><div><div class="stat-label">Approved Leaves</div><div class="stat-value" style="color:#047857">${data.approvedLeaves}</div><div class="stat-foot">Total approved</div></div><div class="stat-icon green">✓</div></div>
+          </div>
+          <div class="two-col">
+            <div class="card"><div class="card-header"><div class="card-title">My Shift Schedule</div></div>${scheduleTable()}</div>
+            <div class="card"><div class="card-header"><div class="card-title">Announcements</div></div>${noticeList(data.announcements.slice(0, 4))}</div>
+          </div>
+        `;
+      } else if (activeSection === 'schedule') {
+        el.innerHTML = `<div class="card"><div class="card-header"><div class="card-title">Weekly Nursing Duty Schedule</div></div>${scheduleTable()}</div>`;
+      } else if (activeSection === 'leaves') {
+        const today = new Date().toISOString().slice(0, 10);
+        el.innerHTML = `
+          <div class="card" style="margin-bottom:20px;max-width:740px">
+            <div class="card-header"><div class="card-title">Apply for Leave</div></div>
+            <form id="nurse-leave-form">
+              <div class="form-grid">
+                <div class="form-group full"><label class="form-label">Leave Type *</label>
+                  <select id="nl-type" class="form-control"><option value="CASUAL">Casual</option><option value="SICK">Sick</option><option value="EMERGENCY">Emergency</option><option value="ANNUAL">Annual</option><option value="MATERNITY">Maternity</option><option value="OTHER">Other</option></select>
+                </div>
+                <div class="form-group"><label class="form-label">Start Date *</label><input id="nl-start" type="date" min="${today}" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">End Date *</label><input id="nl-end" type="date" min="${today}" class="form-control" required /></div>
+                <div class="form-group full"><label class="form-label">Reason *</label><textarea id="nl-reason" class="form-control" required></textarea></div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="margin-top:14px">Submit Request</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Leave History</div></div>
+            ${data.leaveHistory.length ? `
+              <div class="table-wrap"><table><thead><tr><th>Type</th><th>Dates</th><th>Reason</th><th>Status</th><th>Admin Remarks</th></tr></thead><tbody>
+                ${data.leaveHistory.map(l => `<tr><td><strong>${l.leaveType}</strong></td><td>${MediCareAPI.formatDate(l.startDate)} – ${MediCareAPI.formatDate(l.endDate)}</td><td>${MediCareAPI.escapeHtml(l.reason)}</td><td>${MediCareAPI.badgeHtml(l.status)}</td><td>${MediCareAPI.escapeHtml(l.adminRemarks || '—')}</td></tr>`).join('')}
+              </tbody></table></div>
+            ` : `<div class="empty-state"><h4>No leave requests yet.</h4></div>`}
+          </div>
+        `;
+        document.getElementById('nurse-leave-form').onsubmit = async (e) => {
+          e.preventDefault();
+          try {
+            await MediCareAPI.post('/api/nurses/leave-requests', {
+              leaveType: document.getElementById('nl-type').value,
+              startDate: document.getElementById('nl-start').value,
+              endDate: document.getElementById('nl-end').value,
+              reason: document.getElementById('nl-reason').value.trim()
+            });
+            MediCareAPI.toast('Leave request submitted.', 'success');
+            await refreshData();
+          } catch (err) { MediCareAPI.toast(err.message, 'error'); }
+        };
+      } else if (activeSection === 'announcements') {
+        el.innerHTML = `<div class="card"><div class="card-header"><div class="card-title">Hospital Announcements</div></div>${noticeList(data.announcements)}</div>`;
+      } else if (activeSection === 'profile') {
+        el.innerHTML = `
+          <div class="card" style="max-width:640px">
+            <div class="card-header"><div class="card-title">Nurse Profile Details</div></div>
+            <div class="form-grid">
+              <div class="form-group"><label class="form-label">Full Name</label><div class="form-control" style="background:var(--bg-subtle)">${MediCareAPI.escapeHtml(p.fullName)}</div></div>
+              <div class="form-group"><label class="form-label">Employee Code</label><div class="form-control" style="background:var(--bg-subtle)">${MediCareAPI.escapeHtml(p.employeeCode)}</div></div>
+              <div class="form-group"><label class="form-label">Department</label><div class="form-control" style="background:var(--bg-subtle)">${MediCareAPI.escapeHtml(p.departmentName)}</div></div>
+              <div class="form-group"><label class="form-label">License Number</label><div class="form-control" style="background:var(--bg-subtle)">${MediCareAPI.escapeHtml(p.licenseNumber || '—')}</div></div>
+              <div class="form-group"><label class="form-label">Qualification</label><div class="form-control" style="background:var(--bg-subtle)">${MediCareAPI.escapeHtml(p.qualification || '—')}</div></div>
+              <div class="form-group"><label class="form-label">Experience</label><div class="form-control" style="background:var(--bg-subtle)">${p.experienceYears} years</div></div>
+              <div class="form-group full"><label class="form-label">Email</label><div class="form-control" style="background:var(--bg-subtle)">${MediCareAPI.escapeHtml(p.email)}</div></div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function scheduleTable() {
+      if (!data.schedules.length) return `<div class="empty-state"><h4>No duty shifts assigned yet.</h4></div>`;
+      return `<div class="table-wrap"><table><thead><tr><th>Day</th><th>Shift</th><th>Timings (IST)</th><th>Ward</th></tr></thead><tbody>
+        ${data.schedules.map(s => `<tr><td><strong>${s.dayOfWeek}</strong></td><td><span class="badge badge-navy">${s.shiftName}</span></td><td>${s.startTime} – ${s.endTime}</td><td>${MediCareAPI.escapeHtml(s.wardName)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+    }
+
+    function noticeList(list) {
+      if (!list?.length) return `<div class="empty-state"><h4>No announcements</h4></div>`;
+      return list.map(a => `<div class="notice-item"><div class="notice-top"><span class="notice-title">${MediCareAPI.escapeHtml(a.title)}</span><span class="badge badge-teal">${a.category}</span></div><div class="notice-msg">${MediCareAPI.escapeHtml(a.message)}</div><div class="notice-meta">${MediCareAPI.formatIST(a.createdAt)}</div></div>`).join('');
+    }
+
+    function goSec(sec) {
+      activeSection = sec;
+      document.querySelectorAll('#sidebar-nav .nav-item').forEach(b => b.classList.toggle('active', b.dataset.section === sec));
+      render();
+    }
+
+    boot();
+  </script>
+</body>
+</html>

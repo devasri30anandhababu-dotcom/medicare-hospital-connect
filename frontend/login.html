@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In | MediCare – Hospital Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="auth-page">
+    <aside class="auth-brand-side">
+      <div>
+        <a href="index.html" class="brand brand-light">
+          <span class="brand-mark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
+          <span>MediCare<span class="brand-sub">Hospital Connect</span></span>
+        </a>
+        <div style="margin-top:64px">
+          <h2 style="font-size:2.1rem;line-height:1.2;margin-bottom:16px">One unified portal for patients, doctors, nurses, and administrators.</h2>
+          <p style="color:rgba(255,255,255,0.78);font-size:0.98rem;max-width:440px">
+            Protected with server-side session authentication, CSRF protection, BCrypt password hashing, and strict role-based access control.
+          </p>
+        </div>
+      </div>
+      <div style="display:grid;gap:14px">
+        <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:18px 20px;backdrop-filter:blur(8px)">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+            <div style="width:36px;height:36px;border-radius:10px;background:rgba(244,114,182,0.24);display:flex;align-items:center;justify-content:center;color:#FBCFE8;font-size:1.1rem">✓</div>
+            <div style="font-weight:700;font-size:0.95rem;color:#fff">Real-Time Doctor Availability</div>
+          </div>
+          <p style="font-size:0.84rem;color:rgba(255,255,255,0.75);line-height:1.5">Live IST consultation schedules, approved leave updates, and alternative specialist suggestions across every department.</p>
+        </div>
+        <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:18px 20px;backdrop-filter:blur(8px)">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+            <div style="width:36px;height:36px;border-radius:10px;background:rgba(192,132,252,0.24);display:flex;align-items:center;justify-content:center;color:#E9D5FF;font-size:1.1rem">🔒</div>
+            <div style="font-weight:700;font-size:0.95rem;color:#fff">Role-Based Secure Access</div>
+          </div>
+          <p style="font-size:0.84rem;color:rgba(255,255,255,0.75);line-height:1.5">Dedicated dashboards for Patients, Doctors, Nurses, and Hospital Administrators. Admins manage staff onboarding directly.</p>
+        </div>
+      </div>
+    </aside>
+
+    <main class="auth-form-side">
+      <div class="auth-card">
+        <h1>Welcome back</h1>
+        <p class="lead">Sign in to access your role-based hospital dashboard.</p>
+
+        <div id="login-error" class="alert alert-error hidden" style="margin-bottom:16px"></div>
+
+        <form id="login-form" novalidate>
+          <div class="form-group" style="margin-bottom:15px">
+            <label class="form-label" for="email">Email Address</label>
+            <input id="email" type="email" class="form-control" placeholder="you@medicarehospital.com" autocomplete="username" required />
+          </div>
+          <div class="form-group" style="margin-bottom:10px">
+            <label class="form-label" for="password">Password</label>
+            <input id="password" type="password" class="form-control" placeholder="Enter your password" autocomplete="current-password" required />
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-bottom:20px">
+            <a href="#" id="forgot-link" style="font-size:0.83rem;font-weight:600">Forgot password?</a>
+          </div>
+          <button type="submit" id="login-btn" class="btn btn-primary btn-block btn-lg">Sign In</button>
+        </form>
+
+        <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border-light);text-align:center;font-size:0.88rem;color:var(--text-secondary)">
+          New patient? <a href="register.html" style="font-weight:600">Create a patient account</a>
+          <div style="margin-top:8px;font-size:0.8rem;color:var(--text-muted)">Hospital staff (Doctors &amp; Nurses) are added by the Admin after sign in.</div>
+          <div style="margin-top:8px"><a href="index.html" style="color:var(--text-muted);font-size:0.82rem">← Back to Hospital Home</a></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    // If already authenticated, redirect to role dashboard
+    MediCareAPI.get('/api/auth/me')
+      .then(user => { window.location.href = user.redirectUrl; })
+      .catch(() => {});
+
+    document.getElementById('forgot-link').onclick = (e) => {
+      e.preventDefault();
+      MediCareAPI.openModal({
+        title: 'Password Reset Assistance',
+        bodyHtml: `
+          <div class="alert alert-info" style="margin-bottom:12px">
+            <div>Because MediCare – Hospital Connect runs securely without external email services, automated email reset links are disabled.</div>
+          </div>
+          <p style="color:var(--text-secondary);font-size:0.9rem">
+            <strong>Doctors &amp; Nurses:</strong> Contact the Hospital IT / Administration desk for a verified password reset.<br/><br/>
+            <strong>Patients:</strong> Please visit the Hospital Front Desk with a valid photo ID or contact <code>support@medicarehospital.com</code>.
+          </p>
+        `,
+        footerHtml: `<button class="btn btn-primary" onclick="MediCareAPI.closeModal()">Understood</button>`
+      });
+    };
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('login-error');
+      const btn = document.getElementById('login-btn');
+      errBox.classList.add('hidden');
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!email || !password) {
+        errBox.textContent = 'Please enter both your email address and password.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      try {
+        const user = await MediCareAPI.post('/api/auth/login', { email, password });
+        MediCareAPI.toast(`Welcome back, ${user.fullName}`, 'success');
+        window.location.href = user.redirectUrl;
+      } catch (err) {
+        errBox.textContent = err.message || 'Invalid email or password.';
+        errBox.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+      }
+    });
+  </script>
+</body>
+</html>
