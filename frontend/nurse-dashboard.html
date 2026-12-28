@@ -119,7 +119,7 @@
           </div>
         `;
       } else if (activeSection === 'schedule') {
-        el.innerHTML = `<div class="card"><div class="card-header"><div class="card-title">Weekly Nursing Duty Schedule</div></div>${scheduleTable()}</div>`;
+        el.innerHTML = `<div class="card"><div class="card-header"><div class="card-title">Weekly Nursing Duty Schedule</div><button class="btn btn-outline btn-sm no-print" onclick="window.print()">Print Schedule</button></div>${scheduleTable()}</div>`;
       } else if (activeSection === 'leaves') {
         const today = new Date().toISOString().slice(0, 10);
         el.innerHTML = `

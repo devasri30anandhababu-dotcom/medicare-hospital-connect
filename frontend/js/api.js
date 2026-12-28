@@ -224,3 +224,17 @@ const MediCareAPI = {
     }
   }
 };
+
+// Global accessibility shortcuts: Escape closes modals, Ctrl/Cmd+K focuses search
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    MediCareAPI.closeModal();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    const searchEl = document.querySelector('#search-input, #pt-search');
+    if (searchEl) {
+      e.preventDefault();
+      searchEl.focus();
+    }
+  }
+});

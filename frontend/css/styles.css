@@ -1255,3 +1255,22 @@ tbody tr:hover { background: #F8FAFC; }
   .page-content { padding: 18px 16px 32px; }
   .ist-pill { display: none; }
 }
+
+/* ---- Print-Friendly Schedules & Reports ---- */
+@media print {
+  .sidebar, .topbar, .sidebar-overlay, .toast-container, .btn, .filter-bar, .no-print {
+    display: none !important;
+  }
+  .main-area {
+    margin-left: 0 !important;
+  }
+  body, .page-content {
+    background: #FFFFFF !important;
+    padding: 0 !important;
+  }
+  .card {
+    box-shadow: none !important;
+    border: 1px solid #CBD5E1 !important;
+    break-inside: avoid;
+  }
+}
