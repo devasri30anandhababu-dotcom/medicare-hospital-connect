@@ -1,0 +1,45 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: medicare-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: medicare_hospital_db
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      TZ: Asia/Kolkata
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/sample-data.sql:/docker-entrypoint-initdb.d/02-sample-data.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: medicare-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/medicare_hospital_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      MEDICARE_ADMIN_EMAIL: ${MEDICARE_ADMIN_EMAIL:-admin.medicenter@gmail.com}
+      MEDICARE_ADMIN_PASSWORD: ${MEDICARE_ADMIN_PASSWORD:-admin@12345}
+      MEDICARE_SEED_DEMO_DATA: ${MEDICARE_SEED_DEMO_DATA:-true}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./frontend:/frontend:ro
+    command: ["--spring.web.resources.static-locations=file:/frontend/,classpath:/static/"]
+
+volumes:
+  mysql_data:
