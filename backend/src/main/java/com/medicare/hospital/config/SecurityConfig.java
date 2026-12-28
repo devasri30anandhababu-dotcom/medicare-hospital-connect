@@ -114,6 +114,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/me", "/api/auth/logout").authenticated()
                 .requestMatchers("/api/announcements").authenticated()
                 .requestMatchers("/api/notifications/**").authenticated()
+                .requestMatchers("/api/appointments/**").authenticated()
 
                 .anyRequest().authenticated()
             );
