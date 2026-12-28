@@ -1,0 +1,55 @@
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        name: MEDICARE_SESSION
+        http-only: true
+        same-site: lax
+
+spring:
+  application:
+    name: medicare-hospital-connect
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/medicare_hospital_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:Devasri@123}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: ${DDL_AUTO:update}
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          time_zone: Asia/Kolkata
+  jackson:
+    time-zone: Asia/Kolkata
+    serialization:
+      write-dates-as-timestamps: false
+  web:
+    resources:
+      static-locations:
+        - file:../frontend/
+        - classpath:/static/
+
+medicare:
+  timezone: Asia/Kolkata
+  allowed-origins:
+    - http://localhost:8080
+    - http://127.0.0.1:8080
+    - http://localhost:5500
+    - http://127.0.0.1:5500
+  bootstrap:
+    admin-email: ${MEDICARE_ADMIN_EMAIL:admin.medicenter@gmail.com}
+    admin-password: ${MEDICARE_ADMIN_PASSWORD:admin@12345}
+    admin-name: ${MEDICARE_ADMIN_NAME:Dr. Rajesh Krishnan}
+    admin-phone: ${MEDICARE_ADMIN_PHONE:+91 98400 10001}
+    seed-demo-data: ${MEDICARE_SEED_DEMO_DATA:true}
+
+logging:
+  level:
+    com.medicare.hospital: INFO
+    org.springframework.security: INFO
