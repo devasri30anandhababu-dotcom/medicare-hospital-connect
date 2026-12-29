@@ -40,3 +40,12 @@ docker exec -i medicare-mysql mysql -u root -p"$DB_PASSWORD" medicare_hospital_d
 - [ ] Place a TLS-terminating reverse proxy in front of port `8080`
 - [ ] Schedule automated daily database backups
 - [ ] Keep timezone set to `Asia/Kolkata` for consistent availability evaluation
+
+## Post-Deployment Verification
+
+```bash
+curl -i http://localhost:8080/api/departments
+curl -i http://localhost:8080/api/auth/csrf
+```
+
+Confirm HTTP `200` responses and verify `XSRF-TOKEN` cookie is issued.
