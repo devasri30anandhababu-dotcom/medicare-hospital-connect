@@ -27,3 +27,7 @@ Project maintainers are responsible for clarifying and enforcing standards of ac
 ## Attribution
 
 This Code of Conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org), version 2.1.
+
+## Scope
+
+This Code of Conduct applies within all project spaces, including pull requests, issues, code reviews, and discussions.
