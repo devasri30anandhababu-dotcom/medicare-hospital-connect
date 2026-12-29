@@ -66,6 +66,19 @@ class AuditLogServiceTest {
     }
 
     @Test
+    void ignoresBlankForwardedHeaderAndUsesRemoteAddr() {
+        MockHttpServletRequest req = new MockHttpServletRequest();
+        req.addHeader("X-Forwarded-For", "   ");
+        req.setRemoteAddr("10.10.0.5");
+
+        auditLogService.log(null, "HEALTH_CHECK", "SYSTEM", "0", "OK", req);
+
+        ArgumentCaptor<AuditLog> captor = ArgumentCaptor.forClass(AuditLog.class);
+        verify(auditLogRepository).save(captor.capture());
+        assertThat(captor.getValue().getIpAddress()).isEqualTo("10.10.0.5");
+    }
+
+    @Test
     void truncatesDetailsExceedingLimit() {
         String longDetails = "x".repeat(1200);
 
