@@ -68,6 +68,13 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void mapsIllegalArgumentExceptionTo400() {
+        var response = handler.handleIllegalArgument(new IllegalArgumentException("Bad parameter"));
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).containsEntry("message", "Bad parameter");
+    }
+
+    @Test
     void mapsGenericExceptionTo500WithoutLeakingDetails() {
         var response = handler.handleGeneric(new RuntimeException("secret stack detail"));
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
