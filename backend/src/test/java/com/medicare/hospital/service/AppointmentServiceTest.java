@@ -210,6 +210,35 @@ class AppointmentServiceTest {
     }
 
     @Test
+    void rejectsBookingWhenDoctorNotFound() {
+        var req = new AppointmentDtos.BookAppointmentRequest(999L, tomorrow, tenAm, "General checkup");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(patient));
+        when(staffProfileRepository.findByIdWithDetails(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> appointmentService.bookAppointment(1L, req, null))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("doctor");
+    }
+
+    @Test
+    void allowsPatientToCancelBookedAppointment() {
+        Appointment appt = new Appointment();
+        appt.setId(50L);
+        appt.setPatient(patient);
+        appt.setDoctor(doctor);
+        appt.setStatus(AppointmentStatus.BOOKED);
+        when(appointmentRepository.findById(50L)).thenReturn(Optional.of(appt));
+        when(appointmentRepository.save(any(Appointment.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(patient));
+
+        var res = appointmentService.cancelAppointment(50L, 1L, null);
+
+        assertThat(res.status()).isEqualTo(AppointmentStatus.CANCELLED);
+        verify(auditLogService).log(eq(patient), eq("APPOINTMENT_CANCELLED"), eq("APPOINTMENT"),
+                eq("50"), any(), eq(null));
+    }
+
+    @Test
     void preventsNonAssignedDoctorFromCompletingAppointment() {
         Appointment appt = new Appointment();
         appt.setId(50L);
