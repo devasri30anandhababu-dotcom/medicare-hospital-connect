@@ -25,3 +25,9 @@ If you discover a security vulnerability, please **do not** open a public issue.
 - Replace default demo credentials (`MEDICARE_ADMIN_PASSWORD`, `DB_PASSWORD`).
 - Set `MEDICARE_SEED_DEMO_DATA=false` in production environments.
 - Terminate TLS at a reverse proxy (Nginx, Caddy, or cloud load balancer) and enable secure cookies.
+
+## Supported Versions
+
+| Branch | Security Updates |
+| --- | --- |
+| `main` | Supported |
