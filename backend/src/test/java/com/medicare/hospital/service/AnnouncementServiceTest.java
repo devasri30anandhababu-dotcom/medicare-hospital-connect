@@ -119,6 +119,22 @@ class AnnouncementServiceTest {
     }
 
     @Test
+    void throwsNotFoundWhenDepartmentDoesNotExist() {
+        User admin = new User();
+        admin.setId(1L);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(departmentRepository.findById(99L)).thenReturn(Optional.empty());
+
+        var req = new CommonDtos.AnnouncementRequest(
+                "Dept Notice", "Updated OPD timings.", AnnouncementCategory.DEPARTMENT,
+                AnnouncementTargetRole.DOCTOR, 99L, null, true);
+
+        assertThatThrownBy(() -> announcementService.createAnnouncement(req, 1L, null))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("Department");
+    }
+
+    @Test
     void throwsNotFoundWhenDeletingMissingAnnouncement() {
         when(announcementRepository.findById(404L)).thenReturn(Optional.empty());
 
