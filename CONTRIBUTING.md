@@ -38,3 +38,9 @@ Examples:
 - [ ] All timestamps and duty calculations use `Asia/Kolkata` (IST)
 - [ ] No secrets, tokens, or local database credentials committed
 - [ ] GitHub Actions CI (`mvn test -B`) passes
+
+## Code Review Expectations
+
+- Keep diffs minimal and easy to review.
+- Avoid unrelated formatting changes in untouched files.
+- Explain any schema or API contract changes clearly in the PR summary.
