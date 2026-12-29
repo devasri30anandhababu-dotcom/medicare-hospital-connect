@@ -61,6 +61,15 @@ class NotificationServiceTest {
     }
 
     @Test
+    void throwsNotFoundWhenMarkingMissingNotificationAsRead() {
+        when(notificationRepository.findById(404L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> notificationService.markAsRead(404L, 10L))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
     void rejectsMarkingAnotherUsersNotificationAsRead() {
         User owner = new User();
         owner.setId(10L);
