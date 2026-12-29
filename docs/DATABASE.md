@@ -36,3 +36,8 @@ erDiagram
 | `notifications` | `database/schema.sql` | Per-user alert feed (`LEAVE`, `SCHEDULE`, `ANNOUNCEMENT`, `SYSTEM`) |
 | `audit_logs` | `database/schema.sql` | Immutable audit trail of actions and client IPs |
 | `appointments` | `database/migrations/002_appointments.sql` | Patient consultation bookings (`BOOKED`, `COMPLETED`, `CANCELLED`) |
+
+## Indexing & Timezone Notes
+
+- Composite indexes optimize lookups by staff/date, leave status, unread notifications, and audit timestamps.
+- Store timestamps consistently with `TZ=Asia/Kolkata` and `serverTimezone=Asia/Kolkata` in MySQL JDBC URLs.
