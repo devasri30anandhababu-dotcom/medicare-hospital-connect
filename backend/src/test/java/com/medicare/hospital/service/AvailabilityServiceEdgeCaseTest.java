@@ -115,6 +115,22 @@ class AvailabilityServiceEdgeCaseTest {
     }
 
     @Test
+    void includesExactScheduleEndBoundary() {
+        DoctorSchedule ds = new DoctorSchedule();
+        ds.setDayOfWeek(DayOfWeek.TUESDAY);
+        ds.setStartTime(LocalTime.of(8, 0));
+        ds.setEndTime(LocalTime.of(9, 0));
+
+        when(doctorScheduleRepository.findByStaffIdAndDayOfWeekAndActiveTrueOrderByStartTimeAsc(200L, DayOfWeek.TUESDAY))
+                .thenReturn(List.of(ds));
+        when(leaveRequestRepository.findApprovedLeavesOnDate(200L, tuesdayNineAm.toLocalDate()))
+                .thenReturn(List.of());
+
+        var result = availabilityService.evaluateAt(staff, tuesdayNineAm);
+        assertThat(result.status()).isEqualTo(ComputedAvailabilityStatus.AVAILABLE);
+    }
+
+    @Test
     void returnsNotOnDutyWhenNoScheduleConfiguredForDay() {
         when(doctorScheduleRepository.findByStaffIdAndDayOfWeekAndActiveTrueOrderByStartTimeAsc(200L, DayOfWeek.TUESDAY))
                 .thenReturn(List.of());
