@@ -46,3 +46,11 @@ sequenceDiagram
     API->>DB: Mark APPROVED & bump profileUpdatedAt
     API->>Staff: Send approval notification
 ```
+
+## Key Backend Modules
+
+- `config/`: Security rules, properties, and initial demo data seeding
+- `controller/`: Thin REST controllers delegating to services
+- `service/`: Business rules, IST availability engine, notifications, and audit logging
+- `repository/`: Spring Data JPA interfaces with custom availability/leave queries
+- `dto/`: Immutable Java record contracts for API requests and responses
