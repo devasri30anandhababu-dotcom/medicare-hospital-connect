@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page Not Found — MediCare Hospital Connect</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .not-found-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      text-align: center;
+    }
+    .not-found-card {
+      max-width: 480px;
+      padding: 2.5rem 2rem;
+      border-radius: 16px;
+      background: #ffffff;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+    .not-found-code {
+      font-size: 4rem;
+      font-weight: 800;
+      margin: 0 0 0.5rem;
+      letter-spacing: -0.04em;
+    }
+    .not-found-actions {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <main class="not-found-wrap">
+    <section class="not-found-card" aria-labelledby="not-found-title">
+      <p class="not-found-code">404</p>
+      <h1 id="not-found-title">Page not found</h1>
+      <p>The page you are looking for may have moved or no longer exists.</p>
+      <div class="not-found-actions">
+        <a href="index.html" class="btn btn-primary">Go to Home</a>
+        <a href="login.html" class="btn btn-secondary">Sign In</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

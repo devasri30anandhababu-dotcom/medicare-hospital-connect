@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Allow: /index.html
+Allow: /login.html
+Allow: /register.html
+Disallow: /api/
+Disallow: /admin-dashboard.html
+Disallow: /doctor-dashboard.html
+Disallow: /nurse-dashboard.html
+Disallow: /patient-dashboard.html
