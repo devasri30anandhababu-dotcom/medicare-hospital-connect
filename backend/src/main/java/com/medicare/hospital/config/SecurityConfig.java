@@ -92,7 +92,8 @@ public class SecurityConfig {
                     "/css/**", "/js/**", "/assets/**", "/favicon.ico"
                 ).permitAll()
 
-                // Public Auth endpoints
+                // Public Auth & Health endpoints
+                .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
 
